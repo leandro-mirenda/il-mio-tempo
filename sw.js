@@ -1,5 +1,5 @@
 // Copia offline dell'app. La versione la scrive da solo strumenti/prepara_sito.sh.
-const VERSIONE = '20261223-194125';
+const VERSIONE = '20261223-194534';
 const PREFISSO = 'il-mio-tempo-';
 const CACHE = PREFISSO + VERSIONE;
 const FONT = PREFISSO + 'font';
