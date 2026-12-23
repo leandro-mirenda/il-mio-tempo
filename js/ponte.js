@@ -301,7 +301,7 @@ const PONTE = (() => {
   const tutte = () => TIPI.flatMap(t => [...VOCI.get(t).values()]);
   const daInviare = () => tutte().filter(v => v.sporco).length;
   const rifiutate = () => tutte().filter(v => v.rifiutata);
-  let attesa = null, rifai = false, falliti = 0, corsa = null;
+  let attesa = null, rifai = false, falliti = 0, corsa = null, fresco = true;   // fresco = rileggi davvero il foglio, senza la risposta veloce
   function sincronizzaTraPoco(ms = 1200) { clearTimeout(attesa); attesa = setTimeout(sincronizza, ms); }
 
   async function chiama(url, corpo) {
@@ -331,8 +331,9 @@ const PONTE = (() => {
     }
     return [g, resto];
   }
-  function sincronizza() {
+  function sincronizza(subito) {
     clearTimeout(attesa);
+    if (subito === true) fresco = true;
     if (!pronto || !collegato()) return Promise.resolve();
     if (corsa) { rifai = true; return corsa; }
     if (navigator.onLine === false) { avvisa('stato'); return Promise.resolve(); }
@@ -345,7 +346,8 @@ const PONTE = (() => {
       for (let giro = 0; giro < 60; giro++) {
         rifai = false;
         const [modifiche, resto] = gruppo();
-        const r = await chiama(meta.url, { chiave: meta.chiave, azione: 'sincronizza', da: meta.da, quante: tutte().filter(v => v.rev > 0).length, avvisi: meta.problemi.length, modifiche });
+        const r = await chiama(meta.url, { chiave: meta.chiave, azione: 'sincronizza', da: meta.da, quante: tutte().filter(v => v.rev > 0).length, avvisi: meta.problemi.length, fresco, modifiche });
+        fresco = false;
         await inFila(() => applica(r, new Map(modifiche.map(m => [m.tipo + '/' + m.id, m.modificato]))));
         if (!rifai && !resto) break;
       }
@@ -476,9 +478,9 @@ const PONTE = (() => {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   })();
   avvio.then(() => {
-    addEventListener('online', () => { falliti = 0; sincronizza(); });
+    addEventListener('online', () => { falliti = 0; sincronizza(true); });
     addEventListener('offline', () => avvisa('stato'));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { falliti = 0; sincronizza(); } else if (daInviare()) sincronizza(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { falliti = 0; sincronizza(true); } else if (daInviare()) sincronizza(); });
     setInterval(() => { if (!document.hidden && !stato.errore) sincronizza(); }, 60000);
   }, () => {});
 

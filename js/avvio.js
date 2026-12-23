@@ -136,7 +136,7 @@ const IMT = (() => {
 
   const AZIONI = {
     chiudi: () => { mostraCodice = false; $('#imtOv').classList.remove('open'); $('#imtOv').innerHTML = ''; },
-    sincronizza: async () => { esito('Sincronizzo…'); await P.sincronizza(); disegna(); esito(P.stato.errore ? '' : navigator.onLine === false ? 'Adesso non c\'è internet: riprovo da solo appena torna.' : 'Fatto.'); },
+    sincronizza: async () => { esito('Sincronizzo…'); await P.sincronizza(true); disegna(); esito(P.stato.errore ? '' : navigator.onLine === false ? 'Adesso non c\'è internet: riprovo da solo appena torna.' : 'Fatto.'); },
     copia: async () => { esito('Preparo la copia su Drive…'); await P.copiaSuDrive(); disegna(); esito('Copia salvata nel tuo Drive.'); },
     codice: () => { mostraCodice = !mostraCodice; disegna(); },
     copiaCodice: async () => { await navigator.clipboard.writeText(codice()); esito('Codice copiato.'); },
