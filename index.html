@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Il Mio Tempo</title>
 <meta name="theme-color" content="#EEF2F5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,19 +15,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icona-180.png">
 <link rel="icon" href="icons/icona-192.png">
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Lexend:wght@400..700&display=swap">
-<link rel="stylesheet" href="css/stile.css">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Lexend:wght@300..800&display=swap">
+<link rel="stylesheet" href="css/guscio.css">
 </head>
 <body>
-<nav id="barra" aria-label="Sezioni"></nav>
-<main id="vista"><p class="vuoto">Carico…</p></main>
-<dialog id="modulo" aria-labelledby="modulo-titolo"></dialog>
-<div id="messaggio" role="status" popover="manual"></div>
-<script src="js/comuni.js"></script>
-<script src="js/dati.js"></script>
-<script src="js/task.js"></script>
-<script src="js/spese.js"></script>
-<script src="js/allena.js"></script>
-<script src="js/app.js"></script>
+<main id="guscio"><h1>Il Mio Tempo</h1><p role="status">Apro l'app…</p></main>
+<script src="js/ponte.js"></script>
+<script src="js/avvio.js"></script>
 </body>
 </html>
