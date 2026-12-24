@@ -5,7 +5,7 @@ const IMT = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CSS_FONT = 'https://fonts.googleapis.com/css2?family=Lexend:wght@300..800&display=swap';
   const LIBRERIE = { 'd3/7.8.5/d3.min.js': 'sha384-su5kReKyYlIFrI62mbQRKXHzFobMa7BHp1cK6julLPbnYcCW9NIZKJiTODjLPeDh', 'gsap/3.12.5/gsap.min.js': 'sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt' };
-  let montata = false, nuovaVersione = false;
+  let montata = false, nuovaVersione = false, versione = '', registrazione = null;
 
   /* ---------- apertura dell'app cifrata ---------- */
   const daBase64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -99,6 +99,7 @@ const IMT = (() => {
       : attesa ? modifiche(n) + (n === 1 ? ' salvata' : ' salvate') + ' su questo dispositivo: si ' + (n === 1 ? 'invia' : 'inviano') + ' da sole quando torna la connessione.'.replace('sole', n === 1 ? 'sola' : 'sole') : '';
     b.hidden = !testo; t.textContent = testo;
     k.textContent = nuovaVersione ? 'Aggiorna' : 'Dettagli';
+    b.classList.toggle('imt-nuova', nuovaVersione);
   }
 
   /* ---------- pannello ---------- */
@@ -116,7 +117,8 @@ const IMT = (() => {
     if (!o) return;
     o.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="imtTitolo">
       <div class="modal-head"><div class="modal-title" id="imtTitolo">Sincronizzazione</div><button class="modal-close" type="button" data-imt="chiudi" aria-label="Chiudi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-      <dl class="imt-dati"><div><dt>Stato</dt><dd>${esc(parola())}</dd></div><div><dt>Ultima sincronizzazione</dt><dd>${quando(m.ultimaSync)}</dd></div><div><dt>Ultima copia di sicurezza su Drive</dt><dd>${quando(m.ultimaCopia)}</dd></div></dl>
+      <dl class="imt-dati"><div><dt>Stato</dt><dd>${esc(parola())}</dd></div><div><dt>Ultima sincronizzazione</dt><dd>${quando(m.ultimaSync)}</dd></div><div><dt>Ultima copia di sicurezza su Drive</dt><dd>${quando(m.ultimaCopia)}</dd></div>${versione ? `<div><dt>Versione dell'app</dt><dd>${esc(versione)}</dd></div>` : ''}</dl>
+      ${nuovaVersione ? '<div class="bk-row"><button type="button" class="btn btn-primary" data-imt="aggiorna">Aggiorna l\'app</button></div>' : ''}
       ${e && navigator.onLine !== false ? `<p class="imt-errore">${esc(spiega({ tipo: e, dettaglio: P.stato.dettaglio }))}</p>` : ''}
       ${m.problemi.length ? `<p class="imt-errore">Nel foglio Google c'è qualcosa da sistemare. Puoi chiederlo a Claude:</p><ul>${m.problemi.slice(0, 8).map(p => `<li>scheda ${esc(p.tab)}, riga ${esc(p.riga)}: ${esc(p.motivo)}</li>`).join('')}</ul>` : ''}
       ${no.length ? `<p class="imt-errore">Google non ha accettato ${modifiche(no.length)}:</p><ul>${no.map(v => `<li>${esc(v.dati.titolo || v.dati.nota || v.id)}: ${esc(v.rifiutata)}</li>`).join('')}</ul>` : ''}
@@ -136,7 +138,8 @@ const IMT = (() => {
 
   const AZIONI = {
     chiudi: () => { mostraCodice = false; $('#imtOv').classList.remove('open'); $('#imtOv').innerHTML = ''; },
-    sincronizza: async () => { esito('Sincronizzo…'); await P.sincronizza(true); disegna(); esito(P.stato.errore ? '' : navigator.onLine === false ? 'Adesso non c\'è internet: riprovo da solo appena torna.' : 'Fatto.'); },
+    aggiorna: () => location.reload(),
+    sincronizza: async () => { esito('Sincronizzo…'); if (registrazione) registrazione.update().catch(() => {}); await P.sincronizza(true); disegna(); esito(P.stato.errore ? '' : navigator.onLine === false ? 'Adesso non c\'è internet: riprovo da solo appena torna.' : 'Fatto.'); },
     copia: async () => { esito('Preparo la copia su Drive…'); await P.copiaSuDrive(); disegna(); esito('Copia salvata nel tuo Drive.'); },
     codice: () => { mostraCodice = !mostraCodice; disegna(); },
     copiaCodice: async () => { await navigator.clipboard.writeText(codice()); esito('Codice copiato.'); },
@@ -210,14 +213,35 @@ const IMT = (() => {
   addEventListener('online', stato); addEventListener('offline', stato);
   avvia();
 
+  /* ---------- versioni nuove ----------
+     Se non stai facendo niente l'app si ricarica da sola; se la stai usando compare l'avviso, per non perdere quello che scrivi. */
+  let usata = false, scritto = false, nascostaDa = 0;
+  ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { usata = true; }, { capture: true, passive: true }));
+  addEventListener('input', () => { scritto = true; }, true);
+  const libera = () => !usata && !scritto && !$('.modal-overlay.open, #pfOv, #focusOverlay:not([hidden]), body.mappa-full') && !(document.activeElement && document.activeElement.matches('input, textarea, select, iframe'));
+  function arrivata() {
+    if (!montata || libera()) return location.reload();
+    nuovaVersione = true; avviso();
+    if ($('#imtOv.open') && !$('#imtOv form :focus')) disegna();
+  }
+  async function leggiVersione() {
+    const n = (await caches.keys()).map(k => /^il-mio-tempo-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(k)).filter(Boolean).map(x => x.slice(1)).sort().pop();
+    if (n) versione = new Date(+n[0], n[1] - 1, +n[2]).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ', ' + n[3] + ':' + n[4];
+  }
   if ('serviceWorker' in navigator && !window.PROFILO) (async () => {
     const aveva = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!aveva) return; if (montata) { nuovaVersione = true; avviso(); } else location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (aveva) arrivata(); });
+    if (aveva) leggiVersione().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { nascostaDa = Date.now(); return; }
+      if (Date.now() - nascostaDa > 60000) usata = false;   // sei uscito e rientrato: finché non tocchi niente può ricaricarsi
+      if (nuovaVersione && libera()) return location.reload();
+      if (registrazione && navigator.onLine) registrazione.update().catch(() => {});
+    });
     try {
-      const r = await navigator.serviceWorker.register('sw.js');
-      await navigator.serviceWorker.ready;
+      registrazione = await navigator.serviceWorker.register('sw.js');
+      const r = await navigator.serviceWorker.ready;
       if (navigator.onLine) r.active.postMessage('controlla');   // se la copia offline è sparita, la rifà
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) r.update().catch(() => {}); });
     } catch (e) { console.error(e); }
   })();
   return { avviso, pannello, mappa, stato };
