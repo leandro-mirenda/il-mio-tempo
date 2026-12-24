@@ -1,9 +1,9 @@
 // Copia offline dell'app. La versione la scrive da solo strumenti/prepara_sito.sh.
-const VERSIONE = '20261224-104400';
+const VERSIONE = '20261224-111535';
 const PREFISSO = 'il-mio-tempo-';
 const CACHE = PREFISSO + VERSIONE;
 const FONT = PREFISSO + 'font';
-const FILE = ['./', 'index.html', 'manifest.webmanifest', 'css/guscio.css', 'js/ponte.js', 'js/avvio.js', 'app.bin', 'icons/icona-180.png', 'icons/icona-192.png', 'icons/icona-512.png'];
+const FILE = ['./', 'index.html', 'manifest.webmanifest', 'css/guscio.css', 'js/ponte.js', 'js/avvio.js', 'app.bin', 'icons/alba-180.png', 'icons/alba-192.png', 'icons/alba-512.png'];
 const CSS_FONT = 'https://fonts.googleapis.com/css2?family=Lexend:wght@300..800&display=swap';
 const LIBRERIE = ['Chart.js/4.4.1/chart.umd.min.js', 'd3/7.8.5/d3.min.js', 'gsap/3.12.5/gsap.min.js'].map(f => 'https://cdnjs.cloudflare.com/ajax/libs/' + f);
 
