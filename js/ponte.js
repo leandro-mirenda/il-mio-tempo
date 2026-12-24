@@ -465,6 +465,24 @@ const PONTE = (() => {
     return r.esito;
   }
 
+  /* Buste paga e calendari: lo script li legge soltanto. Il PDF resta sul dispositivo il tempo di leggerne i numeri. */
+  async function leggi(azione, altro) {
+    await avvio;
+    if (!collegato() || navigator.onLine === false) throw { tipo: 'rete' };
+    return chiama(meta.url, { ...altro, chiave: meta.chiave, azione });
+  }
+  const bustePaga = async id => { const r = await leggi('bustepaga', id ? { id } : {}); return id ? r.pdf : r.file; };
+  const calendario = async (quale, da, a) => (await leggi('calendario', { quale, da, a })).eventi;
+  /* Prima di importare o correggere qualcosa il dispositivo deve essere aggiornato: altrimenti lavorerebbe su dati vecchi. */
+  async function allineato() {
+    await avvio;
+    if (!collegato() || navigator.onLine === false) throw { tipo: 'rete' };
+    await sincronizza();
+    if (stato.errore) throw { tipo: stato.errore, dettaglio: stato.dettaglio };
+    if (meta.mancanti.length) throw { tipo: 'attesa' };
+  }
+  const esiste = (t, id) => VOCI.get(t).has(id);   // anche se è stata eliminata
+
   /* ---------- copia completa in un file ---------- */
   const copiaCompleta = () => JSON.stringify({ app: 'Il Mio Tempo', versione: 3, creato: new Date().toISOString(),
     voci: tutte().filter(v => !v.eliminato).map(v => ({ tipo: v.tipo, id: v.id, dati: v.dati, modificato: v.modificato })) });
@@ -503,7 +521,7 @@ const PONTE = (() => {
     setInterval(() => { if (!document.hidden && !stato.errore) sincronizza(); }, 60000);
   }, () => {});
 
-  return { avvio, meta, stato, db, collegato, sincronizza, collega, daInviare, rifiutate, risolviMancanti, copiaSuDrive, inviaTabelle, ordinato, copiaCompleta, caricaCopia, salvaFile,
+  return { avvio, meta, stato, db, collegato, sincronizza, collega, daInviare, rifiutate, risolviMancanti, copiaSuDrive, inviaTabelle, bustePaga, calendario, allineato, esiste, ordinato, copiaCompleta, caricaCopia, salvaFile,
     ascolta: f => ascoltatori.push(f), quante: t => [...VOCI.get(t).values()].filter(v => !v.eliminato).length, voce: (t, id) => { const v = VOCI.get(t).get(id); return v && !v.eliminato ? copia(v.dati) : null; },
     prova: { unisci, VOCI, uguali } };
 })();
