@@ -9,7 +9,7 @@ const PONTE = (() => {
   const CHIAVE_DENTRO = { task: 'id', mazzi: 'id', benessere: 'date', giornata: 'date', fatti: 'date', recap: 'date' };   // campo che ripete il codice della voce
   const UTENTE = 'io', MAPPA = 'data/users/' + UTENTE + '/profile';
   const VOCI = new Map([...TIPI, 'locale'].map(t => [t, new Map()]));
-  const meta = { url: '', chiave: '', da: 0, archivio: '', ultimaSync: 0, ultimaCopia: '', mancanti: [], confronto: -1, problemi: [] };
+  const meta = { url: '', chiave: '', da: 0, archivio: '', ultimaSync: 0, ultimaCopia: '', ultimeTabelle: '', mancanti: [], confronto: -1, problemi: [] };
   const stato = { inCorso: false, errore: '', dettaglio: '' };
   let pronto = false, contatore = 0;
 
@@ -365,6 +365,7 @@ const PONTE = (() => {
   async function applica(r, mandate) {
     meta.ultimaSync = Date.now();
     meta.ultimaCopia = r.ultimaCopia || meta.ultimaCopia;
+    meta.ultimeTabelle = r.ultimeTabelle || meta.ultimeTabelle;
     if (r.invariato) { await registra(null, null, true); return; }
     const scrivi = new Map(), togli = [], cambiati = new Set();
     const cambia = (v, prima) => { if (!prima || prima.eliminato !== v.eliminato || testoDi(prima.dati) !== testoDi(v.dati)) cambiati.add(v.tipo); else v.uguale = prima.n; scrivi.set(v.k, v); };
@@ -446,6 +447,24 @@ const PONTE = (() => {
   }
   const copiaSuDrive = async () => { const r = await chiama(meta.url, { chiave: meta.chiave, azione: 'copia' }); meta.ultimaCopia = r.ultimaCopia; await registra(null, null, true); avvisa('stato'); };
 
+  /* Tabelle Soldi e Tempo nel Drive. "prepara" dà la firma dei dati di adesso e la funzione che crea i due file Excel.
+     Si mandano solo dopo aver sincronizzato, così un dispositivo rimasto indietro non riporta le tabelle a com'erano. */
+  async function inviaTabelle(prepara, forza) {
+    await avvio;
+    if (!collegato() || navigator.onLine === false) throw { tipo: 'rete' };
+    await sincronizza();
+    if (stato.errore) throw { tipo: stato.errore, dettaglio: stato.dettaglio };
+    if (tutte().some(v => v.sporco && !v.rifiutata) || meta.mancanti.length) throw { tipo: 'attesa' };
+    const { firma, crea } = prepara(), corpo = { chiave: meta.chiave, azione: 'tabelle', da: meta.da, firma, forza: !!forza };
+    let r = await chiama(meta.url, corpo);
+    if (r.esito === 'serve') r = await chiama(meta.url, { ...corpo, file: await crea() });
+    if (r.esito === 'indietro') throw { tipo: 'attesa' };
+    meta.ultimeTabelle = r.ultimeTabelle || meta.ultimeTabelle;
+    await registra(null, null, true);
+    avvisa('stato');
+    return r.esito;
+  }
+
   /* ---------- copia completa in un file ---------- */
   const copiaCompleta = () => JSON.stringify({ app: 'Il Mio Tempo', versione: 3, creato: new Date().toISOString(),
     voci: tutte().filter(v => !v.eliminato).map(v => ({ tipo: v.tipo, id: v.id, dati: v.dati, modificato: v.modificato })) });
@@ -484,7 +503,7 @@ const PONTE = (() => {
     setInterval(() => { if (!document.hidden && !stato.errore) sincronizza(); }, 60000);
   }, () => {});
 
-  return { avvio, meta, stato, db, collegato, sincronizza, collega, daInviare, rifiutate, risolviMancanti, copiaSuDrive, copiaCompleta, caricaCopia, salvaFile,
+  return { avvio, meta, stato, db, collegato, sincronizza, collega, daInviare, rifiutate, risolviMancanti, copiaSuDrive, inviaTabelle, ordinato, copiaCompleta, caricaCopia, salvaFile,
     ascolta: f => ascoltatori.push(f), quante: t => [...VOCI.get(t).values()].filter(v => !v.eliminato).length, voce: (t, id) => { const v = VOCI.get(t).get(id); return v && !v.eliminato ? copia(v.dati) : null; },
     prova: { unisci, VOCI, uguali } };
 })();
