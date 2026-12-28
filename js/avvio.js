@@ -21,14 +21,19 @@ const IMT = (() => {
     const chiaro = await c.decrypt({ name: 'AES-CBC', iv }, await c.importKey('raw', cifra, 'AES-CBC', false, ['decrypt']), corpo);
     return new Response(new Blob([chiaro]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   }
+  const pausa = ms => new Promise(f => setTimeout(f, ms));
   async function monta(codice) {
     if (montata) return;
     montata = true;
+    const radice = document.documentElement, mostra = () => { if (radice.classList.contains('imt-monto')) radice.classList.replace('imt-monto', 'imt-pronta'); };
     try {
       const d = new DOMParser().parseFromString(await decifra(codice), 'text/html');
       // gli script letti così non partono da soli: li ricreo e li avvio nell'ordine giusto
       const script = [...d.querySelectorAll('script')].filter(x => !x.type || x.type === 'text/javascript'), posti = [];
       script.forEach((x, i) => { const segno = d.createElement('i'); segno.hidden = true; segno.dataset.script = i; x.replaceWith(segno); });
+      // l'app si monta di nascosto e compare già in ordine e con i dati: prima si vedeva per un attimo tutta da sistemare
+      radice.classList.add('imt-monto');
+      setTimeout(mostra, 4000);   // se qualcosa si blocca, si mostra lo stesso
       document.head.append(...[...d.head.children].filter(x => x.matches('style')));
       document.body.className = d.body.className;
       document.body.replaceChildren(...[...d.head.querySelectorAll('[data-script]')], ...d.body.childNodes, crea('<div class="modal-overlay" id="imtOv"></div>'));
@@ -41,7 +46,9 @@ const IMT = (() => {
         await attesa;
       }
       stato();
-    } catch (e) { montata = false; throw e; }
+      await Promise.race([Promise.all([pausa(60), document.fonts.ready]), pausa(800)]);   // il tempo di scrivere i dati e il carattere
+      mostra();
+    } catch (e) { radice.classList.remove('imt-monto'); montata = false; throw e; }
   }
   const crea = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
 
