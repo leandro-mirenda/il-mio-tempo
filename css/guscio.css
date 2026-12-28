@@ -1,6 +1,11 @@
 /* Cornice: schermata di collegamento, stato della sincronizzazione e pannello. Il resto dell'aspetto è quello della tua app. */
-:root { color-scheme: light; background: #EEF2F5; }
-body { margin: 0; background: #EEF2F5; font-family: Lexend, sans-serif; }
+:root { color-scheme: light; background: var(--imt-sfondo, #EEF2F5); }
+body { margin: 0; background: var(--imt-sfondo, #EEF2F5); font-family: Lexend, sans-serif; }
+/* All'apertura: l'app si monta di nascosto e compare tutta insieme; la cartolina «Apro l'app…» solo se ci mette più di un secondo. */
+.imt-monto body { opacity: 0; }
+.imt-pronta body { animation: imt-appare .18s ease-out; }
+#guscio { animation: imt-appare .2s 1s both; }
+@keyframes imt-appare { from { opacity: 0; } }
 #guscio { box-sizing: border-box; max-width: 460px; margin: max(24px, env(safe-area-inset-top)) auto 24px; padding: 24px 20px; width: calc(100% - 32px); background: #fff; color: #1F2A37; border: 1px solid #D8DFE6; border-radius: 18px; font-size: 16px; line-height: 1.5; }
 #guscio h1 { margin: 0 0 8px; font-size: 24px; }
 #guscio p { margin: 0 0 16px; }
