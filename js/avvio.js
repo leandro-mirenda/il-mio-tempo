@@ -81,7 +81,10 @@ const IMT = (() => {
   const spiega = e => (ERRORI[e && e.tipo] || ERRORI.interno) + (e && (e.dettaglio || e.message) ? ' ' + (e.dettaglio || e.message) : '');
   const quando = t => t ? new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'mai';
   const modifiche = n => n === 1 ? '1 modifica' : n + ' modifiche';
-  const daControllare = () => P.collegato() && (['chiave', 'script', 'interno'].includes(P.stato.errore) || P.meta.mancanti.length || P.meta.problemi.length || P.rifiutate().length);
+  /* Ogni tanto Google non risponde per un momento: non è un guasto, finché non si ripete tre volte di fila. */
+  const PASSEGGERO = /servizio .* (non riuscito|non disponibile)|service .* (failed|unavailable)|errore del server|errore interno|internal error|timeout|timed out|simultaneous|riprova pi[uù] tardi/i;
+  const intoppo = () => P.stato.errore === 'script' && P.stato.falliti < 3 && PASSEGGERO.test(P.stato.dettaglio);
+  const daControllare = () => P.collegato() && ((['chiave', 'script', 'interno'].includes(P.stato.errore) && !intoppo()) || P.meta.mancanti.length || P.meta.problemi.length || P.rifiutate().length);
   function parola() {
     const n = P.daInviare(), resto = n ? ' · ' + modifiche(n) + ' da inviare' : '';
     if (!P.collegato()) return 'Non collegata';
@@ -101,9 +104,9 @@ const IMT = (() => {
   function avviso() {
     const b = $('#syncBanner'), t = $('#syncText'), k = $('#syncNow');
     if (!b || !t) return;
-    const n = P.daInviare(), attesa = n && (navigator.onLine === false || P.stato.errore);
+    const n = P.daInviare(), offline = navigator.onLine === false, attesa = n && (offline || P.stato.errore);
     const testo = nuovaVersione ? "C'è una versione nuova dell'app." : daControllare() ? 'La sincronizzazione ha bisogno di te.'
-      : attesa ? modifiche(n) + (n === 1 ? ' salvata' : ' salvate') + ' su questo dispositivo: si ' + (n === 1 ? 'invia' : 'inviano') + ' da sole quando torna la connessione.'.replace('sole', n === 1 ? 'sola' : 'sole') : '';
+      : attesa ? modifiche(n) + (n === 1 ? ' salvata su questo dispositivo: si invia da sola ' : ' salvate su questo dispositivo: si inviano da sole ') + (offline ? 'quando torna la connessione.' : 'appena Google risponde.') : '';
     b.hidden = !testo; t.textContent = testo;
     k.textContent = nuovaVersione ? 'Aggiorna' : 'Dettagli';
     b.classList.toggle('imt-nuova', nuovaVersione);
@@ -126,7 +129,7 @@ const IMT = (() => {
       <div class="modal-head"><div class="modal-title" id="imtTitolo">Sincronizzazione</div><button class="modal-close" type="button" data-imt="chiudi" aria-label="Chiudi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <dl class="imt-dati"><div><dt>Stato</dt><dd>${esc(parola())}</dd></div><div><dt>Ultima sincronizzazione</dt><dd>${quando(m.ultimaSync)}</dd></div><div><dt>Ultima copia di sicurezza su Drive</dt><dd>${quando(m.ultimaCopia)}</dd></div><div><dt>Ultimo invio delle tabelle Soldi e Tempo</dt><dd>${quando(m.ultimeTabelle)}</dd></div>${versione ? `<div><dt>Versione dell'app</dt><dd>${esc(versione)}</dd></div>` : ''}</dl>
       ${nuovaVersione ? '<div class="bk-row"><button type="button" class="btn btn-primary" data-imt="aggiorna">Aggiorna l\'app</button></div>' : ''}
-      ${e && navigator.onLine !== false ? `<p class="imt-errore">${esc(spiega({ tipo: e, dettaglio: P.stato.dettaglio }))}</p>` : ''}
+      ${e && navigator.onLine !== false ? (intoppo() ? '<p class="goal-hint">Google non ha risposto per un momento. Riprovo da solo.</p>' : `<p class="imt-errore">${esc(spiega({ tipo: e, dettaglio: P.stato.dettaglio }))}</p>`) : ''}
       ${m.problemi.length ? `<p class="imt-errore">Nel foglio Google c'è qualcosa da sistemare. Puoi chiederlo a Claude:</p><ul>${m.problemi.slice(0, 8).map(p => `<li>scheda ${esc(p.tab)}, riga ${esc(p.riga)}: ${esc(p.motivo)}</li>`).join('')}</ul>` : ''}
       ${no.length ? `<p class="imt-errore">Google non ha accettato ${modifiche(no.length)}:</p><ul>${no.map(v => `<li>${esc(v.dati.titolo || v.dati.nota || v.id)}: ${esc(v.rifiutata)}</li>`).join('')}</ul>` : ''}
       ${m.mancanti.length ? `<p class="imt-errore">Nel foglio mancano ${m.mancanti.length} voci che qui ci sono ancora. Sono state cancellate per errore?</p><div class="bk-row"><button type="button" class="btn btn-primary" data-imt="rimetti">Rimettile nel foglio</button><button type="button" class="btn" data-imt="togli">Toglile anche qui</button></div>` : ''}

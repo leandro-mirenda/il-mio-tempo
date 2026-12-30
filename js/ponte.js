@@ -10,7 +10,7 @@ const PONTE = (() => {
   const UTENTE = 'io', MAPPA = 'data/users/' + UTENTE + '/profile';
   const VOCI = new Map([...TIPI, 'locale'].map(t => [t, new Map()]));
   const meta = { url: '', chiave: '', da: 0, archivio: '', ultimaSync: 0, ultimaCopia: '', ultimeTabelle: '', mancanti: [], confronto: -1, problemi: [] };
-  const stato = { inCorso: false, errore: '', dettaglio: '' };
+  const stato = { inCorso: false, errore: '', dettaglio: '', falliti: 0 };
   let pronto = false, contatore = 0;
 
   /* ---------- archivio sul dispositivo ---------- */
@@ -351,12 +351,12 @@ const PONTE = (() => {
         await inFila(() => applica(r, new Map(modifiche.map(m => [m.tipo + '/' + m.id, m.modificato]))));
         if (!rifai && !resto) break;
       }
-      stato.errore = ''; stato.dettaglio = ''; falliti = 0;
+      stato.errore = ''; stato.dettaglio = ''; stato.falliti = falliti = 0;
     } catch (e) {
       stato.errore = e && e.tipo || 'interno';
       stato.dettaglio = e && (e.dettaglio || e.message) || '';
       if (stato.errore === 'interno') console.error(e);
-      falliti++;
+      stato.falliti = ++falliti;
       if (!document.hidden) sincronizzaTraPoco(Math.min(300000, 15000 * 2 ** falliti));
     } finally { stato.inCorso = false; }
   }
