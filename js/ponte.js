@@ -79,6 +79,8 @@ const PONTE = (() => {
     if (s === b) return mio;
     if (Array.isArray(mio) && Array.isArray(suo)) return unisciListe(Array.isArray(base) ? base : [], mio, suo, vinceMio);
     if (oggetto(mio) && oggetto(suo)) {
+      // la stessa carta di studio creata in due posti: quella mai studiata non cancella le risposte già date
+      if (!oggetto(base) && 'box' in mio && 'box' in suo && (mio.n || 0) !== (suo.n || 0)) return (mio.n || 0) > (suo.n || 0) ? mio : suo;
       const o = {}, bb = oggetto(base) ? base : {};
       for (const k of new Set([...Object.keys(suo), ...Object.keys(mio)])) { const v = unisci(bb[k], mio[k], suo[k], vinceMio); if (v !== undefined) o[k] = v; }
       return o;
